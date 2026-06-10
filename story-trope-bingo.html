@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Story Trope Bingo</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green-fill: #EAF3DE;
+    --green-border: #639922;
+    --green-text: #27500A;
+    --purple-fill: #EEEDFE;
+    --purple-border: #7F77DD;
+    --purple-text: #3C3489;
+    --amber-fill: #FAEEDA;
+    --amber-border: #BA7517;
+    --amber-text: #633806;
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --border: #e0ddd6;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b66;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 1.75rem;
+  }
+
+  header .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+
+  header h1 {
+    font-size: clamp(24px, 5vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+
+  header p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    max-width: 420px;
+    margin: 0 auto;
+    line-height: 1.5;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    max-width: 600px;
+    margin: 0 auto 1rem;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .score {
+    font-size: 13px;
+    color: var(--text-secondary);
+    background: var(--bg);
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+
+  .score span {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .btn-group { display: flex; gap: 6px; }
+
+  button {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+    white-space: nowrap;
+  }
+
+  button:hover { background: var(--bg); border-color: #aaa; }
+  button:active { transform: scale(0.97); }
+
+  button.primary {
+    background: var(--text-primary);
+    color: #fff;
+    border-color: var(--text-primary);
+  }
+  button.primary:hover { background: #333; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-bottom: 1rem;
+  }
+
+  .cell {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    min-height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 6px 4px;
+    line-height: 1.35;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    user-select: none;
+  }
+
+  .cell:hover:not(.free) {
+    border-color: #aaa;
+    color: var(--text-primary);
+    background: #f0ede8;
+  }
+
+  .cell.marked {
+    background: var(--green-fill);
+    border-color: var(--green-border);
+    color: var(--green-text);
+    font-weight: 600;
+  }
+
+  .cell.free {
+    background: var(--purple-fill);
+    border-color: var(--purple-border);
+    color: var(--purple-text);
+    font-weight: 600;
+    cursor: default;
+    font-size: 10px;
+  }
+
+  .cell.bingo-line {
+    background: var(--amber-fill);
+    border-color: var(--amber-border);
+    color: var(--amber-text);
+    animation: pop 0.25s ease;
+  }
+
+  @keyframes pop {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.07); }
+    100% { transform: scale(1); }
+  }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 0.5rem;
+  }
+
+  .leg {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    border: 1px solid;
+    flex-shrink: 0;
+  }
+
+  .banner {
+    display: none;
+    text-align: center;
+    padding: 10px 16px;
+    background: var(--amber-fill);
+    border: 1px solid var(--amber-border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--amber-text);
+    margin-top: 0.75rem;
+  }
+
+  .banner.show { display: block; }
+
+  .scenario-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .scenario-card .label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .scenario-card p {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text-primary);
+  }
+
+  .instructions {
+    max-width: 600px;
+    margin: 1rem auto 0;
+    padding: 1rem 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .instructions summary {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .instructions summary::before {
+    content: "▸";
+    font-size: 10px;
+    transition: transform 0.15s;
+  }
+
+  details[open] .instructions summary::before,
+  .instructions[open] summary::before { content: "▾"; }
+
+  details[open] summary::before { transform: none; }
+
+  .instructions ol {
+    margin-top: 10px;
+    padding-left: 1.2rem;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+  }
+
+  .instructions ol li { margin-bottom: 4px; }
+  .instructions ol li strong { color: var(--text-primary); }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Year 9 English</p>
+  <h1>Story Trope Bingo</h1>
+  <p>Spot the tropes hidden in the story. First to a full line wins — but you have to justify every one you marked.</p>
+</header>
+
+<div class="card">
+  <div class="toolbar">
+    <div class="score">Marked: <span id="score-num">0</span></div>
+    <div class="btn-group">
+      <button onclick="resetBoard()">New card ↺</button>
+      <button class="primary" onclick="newScenario()">New story →</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="legend">
+    <div class="leg"><div class="swatch" style="background:var(--green-fill);border-color:var(--green-border)"></div> Spotted</div>
+    <div class="leg"><div class="swatch" style="background:var(--purple-fill);border-color:var(--purple-border)"></div> Free space</div>
+    <div class="leg"><div class="swatch" style="background:var(--amber-fill);border-color:var(--amber-border)"></div> Bingo!</div>
+  </div>
+
+  <div class="banner" id="banner">🎉 Bingo! Now justify every trope you marked — where exactly does it appear in the story?</div>
+</div>
+
+<div class="scenario-card">
+  <div class="label">
+    <span>📖 Story scenario</span>
+    <span id="scenario-counter" style="font-weight:400;font-size:11px;color:var(--text-secondary)">1 / 5</span>
+  </div>
+  <p id="scenario-text"></p>
+</div>
+
+<details class="instructions">
+  <summary>How to play</summary>
+  <ol>
+    <li><strong>Read the story</strong> below the board carefully.</li>
+    <li><strong>Click a trope</strong> on your card each time you spot it in the story.</li>
+    <li><strong>Call "Bingo!"</strong> when you complete a full row, column, or diagonal.</li>
+    <li><strong>Justify it</strong> — explain exactly where each trope appears, or it doesn't count.</li>
+    <li>Hit <strong>New story</strong> to try another scenario, or <strong>New card</strong> to reshuffle your tropes.</li>
+  </ol>
+</details>
+
+<script>
+const ALL_TROPES = [
+  "Chosen One","Love Triangle","Dark Secret","Reluctant Hero","Dead Parent",
+  "Wise Mentor","Evil Twin","Hidden Identity","Sudden Power","Prophecy",
+  "Betrayal","Found Family","Villain's Monologue","Sacrifice Play","Unlikely Alliance",
+  "Clumsy Girl","Bad Boy with a Heart","Race Against Time","The Makeover","Final Boss",
+  "Mysterious Stranger","Tragic Backstory","Power of Friendship","Secret Heir","False Death",
+  "Revenge Plot","The Big Misunderstanding","Double Agent","Forbidden Love","Surprise Twist"
+];
+
+const SCENARIOS = [
+  {
+    text: "Mia has always been clumsy and overlooked at school — until a mysterious stranger appears and reveals she's the only one who can stop an ancient prophecy from destroying the world. Her parents died when she was a baby, and her kindly grandmother has been hiding a dark secret about Mia's true identity all along. Mia must race against time to master her sudden powers, but the boy she's falling for might actually be a double agent working for the villain.",
+    tropes: ["Clumsy Girl","Mysterious Stranger","Chosen One","Prophecy","Dead Parent","Dark Secret","Hidden Identity","Race Against Time","Sudden Power","Double Agent"]
+  },
+  {
+    text: "Ethan is a brooding bad boy who doesn't believe in anything — until he gets partnered with straight-A student Leila on a school project. As they dig into their town's history, they uncover that the popular, perfect mayor is actually Ethan's evil twin, thought to have died years ago. A betrayal from Leila's best friend forces them into an unlikely alliance, and their forbidden love becomes the only thing that can expose the truth.",
+    tropes: ["Bad Boy with a Heart","Evil Twin","False Death","Betrayal","Unlikely Alliance","Forbidden Love","Surprise Twist"]
+  },
+  {
+    text: "After a dramatic makeover, awkward Ada is mistaken for the secret heir to a powerful family fortune. A wise mentor trains her in secret, but their sessions are interrupted when Ada discovers her beloved older brother faked his death to escape a revenge plot. The villain delivers a long monologue explaining everything in the school gym — just as Ada's found family of misfits arrives to pull off a sacrifice play that changes everything.",
+    tropes: ["The Makeover","Secret Heir","Wise Mentor","False Death","Revenge Plot","Villain's Monologue","Found Family","Sacrifice Play","Surprise Twist"]
+  },
+  {
+    text: "The whole kingdom knows the prophecy: only a reluctant hero born under a double moon can defeat the villain. Nobody suspects it's quiet transfer student Jasper, who has been hiding his identity since he witnessed his parents' tragic backstory unfold. His love triangle with the princess and her mysterious bodyguard threatens to distract him — right before the biggest twist: his trusted guide has been a villain in disguise this whole time.",
+    tropes: ["Prophecy","Reluctant Hero","Hidden Identity","Tragic Backstory","Love Triangle","Betrayal","Surprise Twist","Chosen One"]
+  },
+  {
+    text: "Best friends Dev and Priya have always had each other — but when Dev develops sudden powers after a school trip accident, a love triangle and a hidden identity threaten everything. A race against time begins when they learn the power of friendship is literally the only thing holding their city together. The final boss turns out to be their own teacher, and the villain's monologue is cut short when the unlikely alliance of the whole year group shows up.",
+    tropes: ["Sudden Power","Love Triangle","Hidden Identity","Race Against Time","Power of Friendship","Final Boss","Villain's Monologue","Unlikely Alliance","Surprise Twist"]
+  }
+];
+
+let board = [];
+let scenarioIndex = 0;
+
+function shuffle(arr) { return arr.slice().sort(() => Math.random() - 0.5); }
+
+function buildBoard() {
+  const picked = shuffle(ALL_TROPES).slice(0, 24);
+  picked.splice(12, 0, "FREE SPACE");
+  board = picked.map((t, i) => ({ text: t, marked: i === 12, free: i === 12 }));
+}
+
+function bingoLines() {
+  const lines = [];
+  for (let r = 0; r < 5; r++) { const l = []; for (let c = 0; c < 5; c++) l.push(r*5+c); lines.push(l); }
+  for (let c = 0; c < 5; c++) { const l = []; for (let r = 0; r < 5; r++) l.push(r*5+c); lines.push(l); }
+  lines.push([0,6,12,18,24]); lines.push([4,8,12,16,20]);
+  return lines;
+}
+
+function winningCells() {
+  const cells = new Set();
+  bingoLines().forEach(line => { if (line.every(i => board[i].marked)) line.forEach(i => cells.add(i)); });
+  return cells;
+}
+
+function renderBoard() {
+  const g = document.getElementById('grid');
+  const winning = winningCells();
+  g.innerHTML = '';
+  board.forEach((cell, i) => {
+    const d = document.createElement('div');
+    let cls = 'cell';
+    if (cell.free) cls += ' free';
+    else if (winning.has(i)) cls += ' bingo-line';
+    else if (cell.marked) cls += ' marked';
+    d.className = cls;
+    d.textContent = cell.text;
+    if (!cell.free) d.addEventListener('click', () => toggle(i));
+    g.appendChild(d);
+  });
+  const marked = board.filter(c => c.marked && !c.free).length;
+  document.getElementById('score-num').textContent = marked;
+  document.getElementById('banner').className = 'banner' + (winning.size > 0 ? ' show' : '');
+}
+
+function toggle(i) { board[i].marked = !board[i].marked; renderBoard(); }
+
+function resetBoard() { buildBoard(); renderBoard(); }
+
+function newScenario() {
+  scenarioIndex = (scenarioIndex + 1) % SCENARIOS.length;
+  renderScenario();
+}
+
+function renderScenario() {
+  document.getElementById('scenario-text').textContent = SCENARIOS[scenarioIndex].text;
+  document.getElementById('scenario-counter').textContent = (scenarioIndex + 1) + ' / ' + SCENARIOS.length;
+}
+
+buildBoard();
+renderBoard();
+renderScenario();
+</script>
+</body>
+</html>
